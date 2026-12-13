@@ -1031,9 +1031,26 @@ async function exportarPDF() {
           pagebreak: { mode: ['css', 'legacy'] }
         };
 
-        await html2pdf().set(opciones).from(wrapper).save();
+        const worker = html2pdf().set(opciones).from(wrapper);
+        const esAppInicio = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+
+        if (esAppInicio && navigator.canShare) {
+          const pdfBlob = await worker.outputPdf('blob');
+          const archivoPdf = new File([pdfBlob], nombreArchivo, { type: 'application/pdf' });
+          if (navigator.canShare({ files: [archivoPdf] })) {
+            await navigator.share({
+              files: [archivoPdf],
+              title: nombreArchivo
+            });
+            return;
+          }
+        }
+
+        await worker.save();
       } catch (e) {
-        window.print();
+        if (e && e.name !== 'AbortError') {
+          alert('No se pudo exportar en modo app: ' + e.message);
+        }
       } finally {
         btn.textContent = textoOrig;
         btn.disabled = false;
