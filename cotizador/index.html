@@ -510,7 +510,7 @@
   <aside class="editor-panel">
     <div class="editor-header">
       <h2><a href="../" style="color:inherit;text-decoration:none;">←</a> MADA // COTIZADOR</h2>
-      <button class="btn-print" onclick="window.print()">PDF / Imprimir</button>
+      <button class="btn-print" onclick="exportarPDF()">PDF / IMPRIMIR</button>
     </div>
 
     <!-- SINCRONIZACIÓN GOOGLE SHEETS -->
@@ -575,6 +575,7 @@
 
   <script src="../config.js"></script>
   <script src="datos.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script>
     const logoSrc = '../assets/logo-magenta.svg';
     let renderSrc = '';
@@ -988,6 +989,56 @@ Cuando te dé los datos de un cliente y un pedido, redacta descripciones directa
     }
 
     init();
+async function exportarPDF() {
+      const esMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth <= 820;
+      if (!esMovil) {
+        window.print();
+        return;
+      }
+
+      const btn = document.querySelector('.btn-print');
+      const textoOrig = btn.textContent;
+      btn.textContent = 'GENERANDO PDF...';
+      btn.disabled = true;
+
+      try {
+        const hojas = document.querySelectorAll('#pagesContainer .sheet');
+        const wrapper = document.createElement('div');
+        wrapper.style.background = '#FFFFFF';
+        wrapper.style.width = '215.9mm';
+
+        hojas.forEach((hoja, i) => {
+          const clon = hoja.cloneNode(true);
+          clon.style.boxShadow = 'none';
+          clon.style.margin = '0';
+          if (i < hojas.length - 1) {
+            clon.style.pageBreakAfter = 'always';
+            clon.style.breakAfter = 'page';
+          }
+          wrapper.appendChild(clon);
+        });
+
+        const refLimpia = (cotizacion.codigo || 'MADA').replace(/[^a-zA-Z0-9_-]/g, '');
+        const clienteLimpio = (cotizacion.cliente || 'Cotizacion').trim().replace(/\s+/g, '_').replace(/[^a-zA-Z0-9_-]/g, '');
+        const nombreArchivo = `${refLimpia}_${clienteLimpio}.pdf`;
+
+        const opciones = {
+          margin: 0,
+          filename: nombreArchivo,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, logging: false },
+          jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'] }
+        };
+
+        await html2pdf().set(opciones).from(wrapper).save();
+      } catch (e) {
+        window.print();
+      } finally {
+        btn.textContent = textoOrig;
+        btn.disabled = false;
+      }
+    }    
   </script>
 </body>
 </html>
