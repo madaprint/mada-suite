@@ -637,6 +637,12 @@
             sel.appendChild(opt);
           });
           status.textContent = `${historialNube.length} registro(s) sincronizado(s)`;
+
+          // Carga automáticamente la última cotización si viene desde LM Studio (?auto=1)
+          if (window.location.search.includes('auto=1') && historialNube.length > 0) {
+            sel.value = "0";
+            cargarDesdeHistorial();
+          }
         } else {
           status.textContent = 'Error: ' + (data.error || 'No se pudo leer');
         }
