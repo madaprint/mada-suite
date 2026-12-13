@@ -1009,6 +1009,8 @@ async function exportarPDF() {
 
         hojas.forEach((hoja, i) => {
           const clon = hoja.cloneNode(true);
+          clon.style.zoom = '1';
+          clon.style.transform = 'none';
           clon.style.boxShadow = 'none';
           clon.style.margin = '0';
           if (i < hojas.length - 1) {
@@ -1025,8 +1027,13 @@ async function exportarPDF() {
         const opciones = {
           margin: 0,
           filename: nombreArchivo,
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, logging: false },
+          image: { type: 'png' },
+          html2canvas: {
+            scale: 3,
+            useCORS: true,
+            logging: false,
+            windowWidth: 1200
+          },
           jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' },
           pagebreak: { mode: ['css', 'legacy'] }
         };
