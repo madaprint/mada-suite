@@ -180,15 +180,31 @@
       overflow: hidden;
     }
 
-    .top-step-svg {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 162mm;
-      height: 62mm;
-      pointer-events: none;
-      z-index: 1;
-    }
+    .top-step-a {
+  position: absolute;
+  top: 0;
+  right: 59mm;
+  width: 103mm;
+  height: 18mm;
+  border-left: 1.5px solid var(--magenta);
+  border-bottom: 1.5px solid var(--magenta);
+  border-bottom-left-radius: 18px;
+  pointer-events: none;
+  z-index: 1;
+}
+.top-step-b {
+  position: absolute;
+  top: 18mm;
+  right: 0;
+  width: 59mm;
+  height: 40mm;
+  border-left: 1.5px solid var(--magenta);
+  border-bottom: 1.5px solid var(--magenta);
+  border-bottom-left-radius: 18px;
+  pointer-events: none;
+  z-index: 1;
+  background: #FFFFFF;
+}
     .top-corner-line.short {
       position: absolute;
       top: 0;
@@ -774,25 +790,24 @@
     }
 
     function crearHeaderPrimeraPagina() {
-      return `
-        <svg class="top-step-svg" viewBox="0 0 162 62" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
-          <path d="M 1 0 V 11 Q 1 18 8 18 H 95 Q 103 18 103 26 V 49 Q 103 58 112 58 H 162" stroke="#E91E63" stroke-width="0.45" vector-effect="non-scaling-stroke"/>
-        </svg>
-        <div class="doc-logo-box">
-          <img src="${logoSrc}" alt="MADA print" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
-          <div class="logo-fallback" style="display:none;">MA<br>DA<br><span style="font-size:0.65rem;">PRINT</span></div>
-        </div>
-        <header class="doc-header">
-          <div class="doc-meta-left">
-            <div class="doc-date">${cotizacion.fecha}${cotizacion.codigo ? ` · <strong>${cotizacion.codigo}</strong>` : ''}</div>
-            <h1 class="doc-title">COTIZACIÓN</h1>
-            <p class="doc-slogan">Tu proyecto empieza aquí. Bien pensado. Bien hecho.</p>
-            <p class="doc-client">Señores: <strong>${cotizacion.cliente}</strong></p>
-            <h2 class="doc-subtitle">Así se arma tu proyecto</h2>
-          </div>
-        </header>
-      `;
-    }
+  return `
+    <div class="top-step-a"></div>
+    <div class="top-step-b"></div>
+    <div class="doc-logo-box">
+      <img src="${logoSrc}" alt="MADA print" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+      <div class="logo-fallback" style="display:none;">MA<br>DA<br><span style="font-size:0.65rem;">PRINT</span></div>
+    </div>
+    <header class="doc-header">
+      <div class="doc-meta-left">
+        <div class="doc-date">${cotizacion.fecha}${cotizacion.codigo ? ` · <strong>${cotizacion.codigo}</strong>` : ''}</div>
+        <h1 class="doc-title">COTIZACIÓN</h1>
+        <p class="doc-slogan">Tu proyecto empieza aquí. Bien pensado. Bien hecho.</p>
+        <p class="doc-client">Señores: <strong>${cotizacion.cliente}</strong></p>
+        <h2 class="doc-subtitle">Así se arma tu proyecto</h2>
+      </div>
+    </header>
+  `;
+}
 
     function crearHeaderContinuacion(numPag) {
       return `
