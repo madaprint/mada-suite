@@ -1048,7 +1048,7 @@ Cuando te dé los datos de un cliente y un pedido, redacta descripciones directa
         wrapper.style.margin = '0';
         wrapper.style.padding = '0';
 
-        hojas.forEach((hoja, i) => {
+        hojas.forEach((hoja) => {
           const clon = hoja.cloneNode(true);
           clon.style.zoom = '1';
           clon.style.transform = 'none';
@@ -1058,10 +1058,6 @@ Cuando te dé los datos de un cliente y un pedido, redacta descripciones directa
           clon.style.minWidth = '816px';
           clon.style.maxWidth = '816px';
           clon.style.height = '1056px';
-          if (i < hojas.length - 1) {
-            clon.style.pageBreakAfter = 'always';
-            clon.style.breakAfter = 'page';
-          }
           wrapper.appendChild(clon);
         });
 
