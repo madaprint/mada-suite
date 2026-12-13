@@ -1020,8 +1020,8 @@ Cuando te dé los datos de un cliente y un pedido, redacta descripciones directa
       alert('Prompt copiado para pegar en Gemini.');
     }
 
-    async function exportarPDF() {
-      const esMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth <= 820;
+   async function exportarPDF() {
+      const esMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth <= 768;
       if (!esMovil) {
         window.print();
         return;
@@ -1032,11 +1032,21 @@ Cuando te dé los datos de un cliente y un pedido, redacta descripciones directa
       btn.textContent = 'GENERANDO PDF...';
       btn.disabled = true;
 
+      const hojas = document.querySelectorAll('#pagesContainer .sheet');
+      const zoomsPrevios = [];
+
       try {
-        const hojas = document.querySelectorAll('#pagesContainer .sheet');
+        // Quitamos el zoom móvil temporalmente para medir y capturar a escala 1:1 exacta
+        hojas.forEach((h, idx) => {
+          zoomsPrevios[idx] = h.style.zoom;
+          h.style.zoom = '1';
+        });
+
         const wrapper = document.createElement('div');
         wrapper.style.background = '#FFFFFF';
-        wrapper.style.width = '215.9mm';
+        wrapper.style.width = '816px';
+        wrapper.style.margin = '0';
+        wrapper.style.padding = '0';
 
         hojas.forEach((hoja, i) => {
           const clon = hoja.cloneNode(true);
@@ -1044,6 +1054,10 @@ Cuando te dé los datos de un cliente y un pedido, redacta descripciones directa
           clon.style.transform = 'none';
           clon.style.boxShadow = 'none';
           clon.style.margin = '0';
+          clon.style.width = '816px';
+          clon.style.minWidth = '816px';
+          clon.style.maxWidth = '816px';
+          clon.style.height = '1056px';
           if (i < hojas.length - 1) {
             clon.style.pageBreakAfter = 'always';
             clon.style.breakAfter = 'page';
@@ -1063,9 +1077,12 @@ Cuando te dé los datos de un cliente y un pedido, redacta descripciones directa
             scale: 3,
             useCORS: true,
             logging: false,
-            windowWidth: 1200
+            width: 816,
+            windowWidth: 816,
+            scrollX: 0,
+            scrollY: 0
           },
-          jsPDF: { unit: 'mm', format: 'letter', orientation: 'portrait' },
+          jsPDF: { unit: 'px', format: [816, 1056], orientation: 'portrait', hotfixes: ['px_scaling'] },
           pagebreak: { mode: ['css', 'legacy'] }
         };
 
@@ -1090,6 +1107,9 @@ Cuando te dé los datos de un cliente y un pedido, redacta descripciones directa
           alert('No se pudo exportar en modo app: ' + e.message);
         }
       } finally {
+        hojas.forEach((h, idx) => {
+          h.style.zoom = zoomsPrevios[idx] || '';
+        });
         btn.textContent = textoOrig;
         btn.disabled = false;
       }
