@@ -469,8 +469,11 @@
         border-bottom: 1px solid #2E2E38;
       }
       .preview-area {
-        padding: 1rem;
-        align-items: flex-start;
+        padding: 1rem 0.5rem;
+        align-items: center;
+      }
+      .preview-area .sheet {
+        zoom: 0.44;
       }
     }
 
@@ -581,10 +584,34 @@
     let renderSrc = '';
     let historialNube = [];
 
+    function obtenerTokenSeguro(forzarNuevo = false) {
+      let tk = localStorage.getItem('mada_token_secreto');
+      if (!tk || forzarNuevo) {
+        tk = prompt('🔒 Ingresa tu clave secreta de MADA print:');
+        if (tk && tk.trim()) {
+          localStorage.setItem('mada_token_secreto', tk.trim());
+        }
+      }
+      return (tk || '').trim();
+    }
+
     function obtenerFechaHoyEs() {
       const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
       const d = new Date();
       return `${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
+    }
+
+    function formatearFechaNube(rawFecha) {
+      if (!rawFecha) return obtenerFechaHoyEs();
+      if (/^\d{1,2}\s+de\s+[a-záéíóú]+/i.test(String(rawFecha).trim())) {
+        return String(rawFecha).trim();
+      }
+      const d = new Date(rawFecha);
+      if (!isNaN(d.getTime())) {
+        const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        return `${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
+      }
+      return String(rawFecha);
     }
 
     let cotizacion = {
@@ -624,7 +651,9 @@
       }
       status.textContent = 'Sincronizando con Google Sheets...';
       try {
-        const url = `${window.MADA_CONFIG.API_URL}?token=${encodeURIComponent(window.MADA_CONFIG.TOKEN)}`;
+        const token = obtenerTokenSeguro();
+        if (!token) { status.textContent = 'Bloqueado (sin clave)'; return; }
+        const url = `${window.MADA_CONFIG.API_URL}?token=${encodeURIComponent(token)}`;
         const resp = await fetch(url);
         const data = await resp.json();
         if (data.ok && Array.isArray(data.registros)) {
@@ -639,13 +668,13 @@
           });
           status.textContent = `${historialNube.length} registro(s) sincronizado(s)`;
 
-          // Carga automáticamente la última cotización si viene desde LM Studio (?auto=1)
           if (window.location.search.includes('auto=1') && historialNube.length > 0) {
             sel.value = "0";
             cargarDesdeHistorial();
           }
         } else {
-          status.textContent = 'Error: ' + (data.error || 'No se pudo leer');
+          localStorage.removeItem('mada_token_secreto');
+          status.textContent = 'Clave incorrecta o error: ' + (data.error || 'No se pudo leer');
         }
       } catch (e) {
         status.textContent = 'Modo offline (sin conexión a Sheets)';
@@ -659,7 +688,7 @@
       if (!reg) return;
       cotizacion = {
         codigo: `Ref. ${reg.ref_cliente}`,
-        fecha: reg.fecha,
+        fecha: formatearFechaNube(reg.fecha),
         cliente: reg.cliente,
         items: JSON.parse(JSON.stringify(reg.items))
       };
@@ -673,6 +702,9 @@
     async function guardarEnNube(silencioso = false) {
       const status = document.getElementById('cloudStatus');
       if (!window.MADA_CONFIG || !window.MADA_CONFIG.API_URL) return;
+      const token = obtenerTokenSeguro();
+      if (!token) { status.textContent = 'Bloqueado (sin clave)'; return; }
+
       cotizacion.fecha = document.getElementById('inFecha').value;
       cotizacion.cliente = document.getElementById('inCliente').value;
       const esIndep = document.getElementById('chkNuevaIndep').checked;
@@ -683,7 +715,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
-            token: window.MADA_CONFIG.TOKEN,
+            token: token,
             cliente: cotizacion.cliente,
             fecha: cotizacion.fecha,
             items: cotizacion.items,
@@ -963,7 +995,6 @@
           renderEditorItems();
         }
         renderPaginatedDoc();
-        // Guarda automáticamente en Google Sheets al aplicar el JSON de Gemini
         await guardarEnNube(true);
       } catch (err) {
         alert('Revisa que el JSON sea válido.');
@@ -988,8 +1019,7 @@ Cuando te dé los datos de un cliente y un pedido, redacta descripciones directa
       alert('Prompt copiado para pegar en Gemini.');
     }
 
-    init();
-async function exportarPDF() {
+    async function exportarPDF() {
       const esMovil = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || window.innerWidth <= 820;
       if (!esMovil) {
         window.print();
@@ -1062,7 +1092,9 @@ async function exportarPDF() {
         btn.textContent = textoOrig;
         btn.disabled = false;
       }
-    }    
+    }
+
+    init();
   </script>
 </body>
 </html>
