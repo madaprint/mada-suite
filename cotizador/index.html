@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generador de Cotizaciones — MADA print</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <style>
+    @font-face {
+      font-family: 'Bigband';
+      src: local('Bigband'), local('BigBand'), local('Bigband Regular'),
+           url('../assets/Bigband.woff2') format('woff2'),
+           url('../assets/Bigband.ttf') format('truetype'),
+           url('../assets/Bigband.otf') format('opentype');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --magenta: #E91E63;
+      --magenta-vivid: #FF0066;
+      --ink: #333336;
+      --gray-text: #55555C;
+      --row-alt: #EBECEE;
+      --border: #E0E0E4;
+      --font-display: 'Bigband', 'Archivo Black', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #141418;
+      color: #F4F4F6;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      min-height: 100vh;
+    }
+
+    /* =========================================
+       PANEL IZQUIERDO: CONTROL
+       ========================================= */
+    .editor-panel {
+      background: #1C1C22;
+      border-right: 1px solid #2E2E38;
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      overflow-y: auto;
+      max-height: 100vh;
+      position: sticky;
+      top: 0;
+    }
+    .editor-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #2E2E38;
+      padding-bottom: 0.85rem;
+    }
+    .editor-header h2 {
+      font-family: var(--font-display);
+      font-size: 1rem;
+      color: var(--magenta-vivid);
+      letter-spacing: 0.03em;
+    }
+    .btn-print {
+      background: var(--magenta-vivid);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .btn-print:hover { opacity: 0.9; }
+
+    .field-group { display: flex; flex-direction: column; gap: 0.35rem; }
+    .field-group label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #A0A0AB;
+    }
+    input, textarea, select {
+      width: 100%;
+      background: #141418;
+      border: 1px solid #32323E;
+      color: #fff;
+      padding: 0.55rem 0.7rem;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.84rem;
+    }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--magenta-vivid); }
+    textarea { resize: vertical; min-height: 64px; }
+
+    .ai-box {
+      background: rgba(255, 0, 102, 0.07);
+      border: 1px dashed var(--magenta-vivid);
+      padding: 0.8rem;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .cloud-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid #2E2E38;
+      padding: 0.8rem;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .btn-secondary {
+      background: #2A2A35;
+      color: #fff;
+      border: 1px solid #3E3E4E;
+      padding: 0.5rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { border-color: var(--magenta-vivid); color: var(--magenta-vivid); }
+
+    .item-card-edit {
+      background: #141418;
+      border: 1px solid #2E2E38;
+      padding: 0.7rem;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      margin-bottom: 0.45rem;
+    }
+    .item-row-nums { display: grid; grid-template-columns: 1fr 1.5fr auto; gap: 0.45rem; align-items: center; }
+    .btn-del {
+      background: #331822;
+      color: #FF4D8D;
+      border: none;
+      padding: 0.45rem 0.6rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    /* =========================================
+       PANEL DERECHO: HOJAS TAMAÑO CARTA PAGINADAS
+       ========================================= */
+    .preview-area {
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+      overflow-x: auto;
+    }
+
+    .sheet {
+      width: 215.9mm;
+      height: 279.4mm;
+      min-width: 215.9mm;
+      background: #FFFFFF;
+      color: var(--ink);
+      padding: 15mm 16mm 0 16mm;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .top-step-svg {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 162mm;
+      height: 62mm;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .top-corner-line.short {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 58mm;
+      height: 26mm;
+      border-left: 1.5px solid var(--magenta);
+      border-bottom: 1.5px solid var(--magenta);
+      border-bottom-left-radius: 18px;
+      pointer-events: none;
+    }
+
+    /* --- ENCABEZADO HOJA 1 --- */
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-top: 10mm;
+      margin-bottom: 5mm;
+      position: relative;
+      z-index: 2;
+      gap: 8mm;
+    }
+    .doc-meta-left {
+      flex: 1;
+      min-width: 0;
+      max-width: 122mm;
+    }
+    .doc-date {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--magenta);
+      margin-bottom: 1mm;
+    }
+    .doc-title {
+      font-family: var(--font-display);
+      font-size: 3.2rem;
+      line-height: 0.95;
+      color: var(--magenta);
+      letter-spacing: 0.01em;
+      margin-bottom: 2mm;
+      font-weight: 400;
+    }
+    .doc-slogan {
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--magenta);
+      margin-bottom: 4.5mm;
+    }
+    .doc-client {
+      font-size: 1rem;
+      line-height: 1.35;
+      color: var(--magenta);
+      margin-bottom: 3.5mm;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .doc-client strong { font-weight: 700; }
+    .doc-subtitle {
+      font-size: 0.98rem;
+      font-weight: 500;
+      color: var(--gray-text);
+    }
+
+    .doc-logo-box {
+      position: absolute;
+      top: 18mm;
+      right: 0;
+      width: 59mm;
+      height: 40mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      margin: 0;
+    }
+    .doc-logo-box img {
+      max-width: 24mm;
+      max-height: 28mm;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    /* Encabezado compacto para páginas de continuación */
+    .cont-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      border-bottom: 1.5px solid var(--magenta);
+      padding-bottom: 3mm;
+      margin-bottom: 6mm;
+      font-size: 0.85rem;
+      color: var(--gray-text);
+    }
+    .cont-header span:first-child { overflow-wrap: anywhere; word-break: break-word; }
+    .cont-header span:last-child { flex-shrink: 0; }
+    .cont-header strong { color: var(--magenta); font-family: var(--font-display); font-weight: 400; }
+
+    /* Tabla */
+    .quote-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 5mm;
+    }
+    .quote-table thead th {
+      background: var(--magenta);
+      color: #FFFFFF;
+      font-weight: 500;
+      font-size: 0.95rem;
+      padding: 3mm 4mm;
+      text-align: left;
+    }
+    .quote-table thead th:nth-child(1) { text-align: center; }
+    .quote-table thead th:nth-child(2) { text-align: center; width: 12%; }
+    .quote-table thead th:nth-child(3) { text-align: center; width: 20%; }
+    .quote-table thead th:nth-child(4) { text-align: center; width: 22%; }
+
+    .quote-table tbody tr:nth-child(odd) { background: var(--row-alt); }
+    .quote-table tbody tr:nth-child(even) { background: #FFFFFF; }
+    .quote-table tbody td {
+      padding: 3.1mm 4.5mm;
+      font-size: 0.86rem;
+      line-height: 1.38;
+      color: #222225;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .quote-table tbody td:nth-child(2) { text-align: center; }
+    .quote-table tbody td:nth-child(3) { text-align: right; padding-right: 7mm; white-space: nowrap; }
+    .quote-table tbody td:nth-child(4) {
+      text-align: right;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+    .currency-cell {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      width: 100%;
+    }
+
+    /* Bloque Total Magenta */
+    .total-wrapper {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 5mm;
+    }
+    .total-box {
+      background: var(--magenta);
+      color: #FFFFFF;
+      padding: 2.5mm 8mm;
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6mm;
+      min-width: 98mm;
+      justify-content: space-between;
+    }
+    .total-label {
+      font-family: var(--font-display);
+      font-size: 1.7rem;
+      text-transform: lowercase;
+      font-weight: 400;
+    }
+    .total-amount {
+      font-family: var(--font-display);
+      font-size: 2rem;
+      letter-spacing: 0.01em;
+      font-weight: 400;
+    }
+
+    /* Cierre y Pastilla Inferior */
+    .doc-closing {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+    }
+    .bullets {
+      list-style: none;
+      margin-bottom: 2.5mm;
+      font-size: 0.88rem;
+      line-height: 1.48;
+      color: var(--gray-text);
+    }
+    .bullets li::before { content: "– "; }
+    .pink-divider {
+      border: none;
+      border-top: 1.2px solid var(--magenta);
+      margin-bottom: 2.5mm;
+    }
+    .validity {
+      font-style: italic;
+      font-size: 0.84rem;
+      line-height: 1.4;
+      color: var(--gray-text);
+      margin-bottom: 3.5mm;
+    }
+    .contact-bar {
+      text-align: center;
+      font-family: var(--font-display);
+      font-size: 0.98rem;
+      color: var(--gray-text);
+      margin-bottom: 3.5mm;
+      letter-spacing: 0.02em;
+      font-weight: 400;
+    }
+    .bottom-cta-pill {
+      background: var(--magenta);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-align: center;
+      padding: 4.2mm 10mm;
+      border-top-left-radius: 14px;
+      border-top-right-radius: 14px;
+      width: 78%;
+      margin: 0 auto;
+    }
+
+    .page-indicator {
+      text-align: right;
+      font-size: 0.75rem;
+      color: #8A8A95;
+      padding-bottom: 6mm;
+      margin-top: auto;
+    }
+
+    /* --- HOJA RENDER --- */
+    .sheet-render { padding-bottom: 14mm; }
+    .render-container {
+      width: 100%;
+      flex-grow: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 10mm 0 5mm;
+    }
+    .render-container img {
+      max-width: 100%;
+      max-height: 210mm;
+      object-fit: contain;
+      border-radius: 4px;
+    }
+    .render-placeholder {
+      width: 100%;
+      height: 170mm;
+      border: 2px dashed #D0D0D8;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #8A8A95;
+      font-size: 0.92rem;
+      text-align: center;
+      padding: 2rem;
+    }
+    .render-disclaimer {
+      width: 100%;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--gray-text);
+      border-top: 1px solid var(--border);
+      padding-top: 4mm;
+    }
+    .render-disclaimer strong { color: var(--ink); }
+
+    /* =========================================
+       ADAPTACIÓN MÓVIL (CELULAR)
+       ========================================= */
+    @media (max-width: 900px) {
+      body { display: flex; flex-direction: column; }
+      .editor-panel {
+        position: static;
+        max-height: none;
+        border-right: none;
+        border-bottom: 1px solid #2E2E38;
+      }
+      .preview-area {
+        padding: 1rem;
+        align-items: flex-start;
+      }
+    }
+
+    /* =========================================
+       MODO IMPRESIÓN / PDF
+       ========================================= */
+    @page {
+      size: letter;
+      margin: 0;
+    }
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      body { display: block; background: #FFFFFF; }
+      .editor-panel { display: none !important; }
+      .preview-area { padding: 0; gap: 0; display: block; overflow: visible; }
+      .sheet {
+        box-shadow: none;
+        margin: 0;
+        width: 100%;
+        height: 279.4mm;
+        page-break-after: always;
+        break-after: page;
+      }
+      .sheet:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PANEL IZQUIERDO -->
+  <aside class="editor-panel">
+    <div class="editor-header">
+      <h2><a href="../" style="color:inherit;text-decoration:none;">←</a> MADA // COTIZADOR</h2>
+      <button class="btn-print" onclick="window.print()">PDF / Imprimir</button>
+    </div>
+
+    <!-- SINCRONIZACIÓN GOOGLE SHEETS -->
+    <div class="cloud-box">
+      <label style="color: #6EE7B7;">☁️ HISTORIAL COMPARTIDO (SHEETS)</label>
+      <select id="cloudSelect" onchange="cargarDesdeHistorial()">
+        <option value="">Cargando historial...</option>
+      </select>
+      <div style="display:flex; gap:0.5rem;">
+        <button class="btn-secondary" style="flex:1;" onclick="guardarEnNube(false)">☁️ Guardar / Actualizar</button>
+        <button class="btn-secondary" onclick="sincronizarNube()" title="Recargar lista">↻</button>
+      </div>
+      <div style="display:flex; align-items:center; gap:0.4rem; font-size:0.74rem; color:#A0A0AB;">
+        <input type="checkbox" id="chkNuevaIndep" style="width:auto;">
+        <label for="chkNuevaIndep" style="text-transform:none; letter-spacing:0; font-weight:500;">Forzar nuevo Ref. (proyecto distinto del mismo cliente)</label>
+      </div>
+      <span id="cloudStatus" style="font-size:0.72rem; color:#8A8A95;">Listo</span>
+    </div>
+
+    <!-- JSON COPY DESDE GEMINI / IA -->
+    <div class="ai-box">
+      <label style="color: var(--magenta-vivid);">⚡ JSON COPY (GEMINI / IA)</label>
+      <textarea id="aiJsonInput" placeholder='{"cliente":"Cámara de comercio de Tunja","items":[...]}'></textarea>
+      <div style="display:flex; gap:0.5rem;">
+        <button class="btn-secondary" style="flex:1;" onclick="aplicarDesdeIA()">Aplicar JSON</button>
+        <button class="btn-secondary" onclick="copiarPromptBase()">Copiar Prompt IA</button>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label>Fecha</label>
+      <input type="text" id="inFecha" oninput="renderPaginatedDoc()">
+    </div>
+
+    <div class="field-group">
+      <label>Cliente (Señores:)</label>
+      <input type="text" id="inCliente" oninput="renderPaginatedDoc()">
+    </div>
+
+    <div class="field-group">
+      <label>Ítems de la cotización</label>
+      <div id="itemsEditor"></div>
+      <button class="btn-secondary" onclick="agregarItem()">+ Agregar otro ítem</button>
+    </div>
+
+    <div class="field-group">
+      <label>Imagen / Render</label>
+      <input type="file" accept="image/*" onchange="cargarImagen(event, 'render')">
+    </div>
+
+    <div class="field-group">
+      <label>Página de Render</label>
+      <select id="inMostrarHoja2" onchange="renderPaginatedDoc()">
+        <option value="no">No, solo cotización</option>
+        <option value="si">Sí, incluir página con render</option>
+      </select>
+    </div>
+  </aside>
+
+  <!-- CONTENEDOR DE PÁGINAS -->
+  <main class="preview-area" id="pagesContainer"></main>
+
+  <script src="../config.js"></script>
+  <script src="datos.js"></script>
+  <script>
+    const logoSrc = '../assets/logo-magenta.svg';
+    let renderSrc = '';
+    let historialNube = [];
+
+    function obtenerFechaHoyEs() {
+      const meses = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+      const d = new Date();
+      return `${d.getDate()} de ${meses[d.getMonth()]} de ${d.getFullYear()}`;
+    }
+
+    let cotizacion = {
+      codigo: '',
+      fecha: obtenerFechaHoyEs(),
+      cliente: 'Cliente MADA print',
+      items: [
+        {
+          desc: 'Pieza personalizada fabricada en impresión 3D de alta definición con acabado mate.',
+          cant: 1,
+          precio: 50000
+        }
+      ]
+    };
+
+    function formatoMiles(num) {
+      return Math.round(num).toLocaleString('es-CO');
+    }
+
+    function init() {
+      if (window.DATOS_LM && window.DATOS_LM.cliente) {
+        cotizacion = window.DATOS_LM;
+      }
+      document.getElementById('inFecha').value = cotizacion.fecha;
+      document.getElementById('inCliente').value = cotizacion.cliente;
+      renderEditorItems();
+      renderPaginatedDoc();
+      sincronizarNube();
+    }
+
+    async function sincronizarNube() {
+      const sel = document.getElementById('cloudSelect');
+      const status = document.getElementById('cloudStatus');
+      if (!window.MADA_CONFIG || !window.MADA_CONFIG.API_URL || window.MADA_CONFIG.API_URL.includes('PEGA_AQUI')) {
+        sel.innerHTML = '<option value="">Configura config.js primero</option>';
+        return;
+      }
+      status.textContent = 'Sincronizando con Google Sheets...';
+      try {
+        const url = `${window.MADA_CONFIG.API_URL}?token=${encodeURIComponent(window.MADA_CONFIG.TOKEN)}`;
+        const resp = await fetch(url);
+        const data = await resp.json();
+        if (data.ok && Array.isArray(data.registros)) {
+          historialNube = data.registros.slice().reverse();
+          sel.innerHTML = '<option value="">-- Seleccionar cotización guardada --</option>';
+          historialNube.forEach((r, idx) => {
+            const opt = document.createElement('option');
+            opt.value = idx;
+            const totalFmt = '$' + formatoMiles(r.total);
+            opt.textContent = `#${r.consecutivo_interno} (v${r.version}) · ${r.ref_cliente} · ${r.cliente} (${totalFmt})`;
+            sel.appendChild(opt);
+          });
+          status.textContent = `${historialNube.length} registro(s) sincronizado(s)`;
+        } else {
+          status.textContent = 'Error: ' + (data.error || 'No se pudo leer');
+        }
+      } catch (e) {
+        status.textContent = 'Modo offline (sin conexión a Sheets)';
+      }
+    }
+
+    function cargarDesdeHistorial() {
+      const idx = document.getElementById('cloudSelect').value;
+      if (idx === '') return;
+      const reg = historialNube[Number(idx)];
+      if (!reg) return;
+      cotizacion = {
+        codigo: `Ref. ${reg.ref_cliente}`,
+        fecha: reg.fecha,
+        cliente: reg.cliente,
+        items: JSON.parse(JSON.stringify(reg.items))
+      };
+      document.getElementById('inFecha').value = cotizacion.fecha;
+      document.getElementById('inCliente').value = cotizacion.cliente;
+      renderEditorItems();
+      renderPaginatedDoc();
+      document.getElementById('cloudStatus').textContent = `Cargada Ref. ${reg.ref_cliente} (v${reg.version})`;
+    }
+
+    async function guardarEnNube(silencioso = false) {
+      const status = document.getElementById('cloudStatus');
+      if (!window.MADA_CONFIG || !window.MADA_CONFIG.API_URL) return;
+      cotizacion.fecha = document.getElementById('inFecha').value;
+      cotizacion.cliente = document.getElementById('inCliente').value;
+      const esIndep = document.getElementById('chkNuevaIndep').checked;
+
+      status.textContent = 'Guardando en Google Sheets...';
+      try {
+        const resp = await fetch(window.MADA_CONFIG.API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            token: window.MADA_CONFIG.TOKEN,
+            cliente: cotizacion.cliente,
+            fecha: cotizacion.fecha,
+            items: cotizacion.items,
+            es_nueva_independiente: esIndep
+          })
+        });
+        const data = await resp.json();
+        if (data.ok && data.registro) {
+          cotizacion.codigo = `Ref. ${data.registro.ref_cliente}`;
+          document.getElementById('chkNuevaIndep').checked = false;
+          renderPaginatedDoc();
+          status.textContent = `Guardada: ${data.registro.ref_cliente} (Interno #${data.registro.consecutivo_interno} v${data.registro.version})`;
+          await sincronizarNube();
+        } else {
+          status.textContent = 'Error al guardar: ' + (data.error || '');
+        }
+      } catch (e) {
+        status.textContent = 'Error de red al guardar en Sheets';
+      }
+    }
+
+    function renderEditorItems() {
+      const container = document.getElementById('itemsEditor');
+      container.innerHTML = '';
+      cotizacion.items.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'item-card-edit';
+        div.innerHTML = `
+          <textarea oninput="actualizarItem(${idx}, 'desc', this.value)" placeholder="Descripción...">${item.desc}</textarea>
+          <div class="item-row-nums">
+            <input type="number" min="1" value="${item.cant}" oninput="actualizarItem(${idx}, 'cant', Number(this.value))" placeholder="Cant.">
+            <input type="number" min="0" step="1000" value="${item.precio}" oninput="actualizarItem(${idx}, 'precio', Number(this.value))" placeholder="Precio unit.">
+            <button class="btn-del" onclick="eliminarItem(${idx})">✕</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function actualizarItem(index, campo, valor) {
+      cotizacion.items[index][campo] = valor;
+      renderPaginatedDoc();
+    }
+
+    function agregarItem() {
+      cotizacion.items.push({ desc: 'Nuevo servicio o pieza personalizada...', cant: 1, precio: 50000 });
+      renderEditorItems();
+      renderPaginatedDoc();
+    }
+
+    function eliminarItem(index) {
+      cotizacion.items.splice(index, 1);
+      renderEditorItems();
+      renderPaginatedDoc();
+    }
+
+    function crearHeaderPrimeraPagina() {
+      return `
+        <svg class="top-step-svg" viewBox="0 0 162 62" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+          <path d="M 1 0 V 11 Q 1 18 8 18 H 95 Q 103 18 103 26 V 49 Q 103 58 112 58 H 162" stroke="#E91E63" stroke-width="0.45" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <div class="doc-logo-box">
+          <img src="${logoSrc}" alt="MADA print" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline-block';">
+          <div class="logo-fallback" style="display:none;">MA<br>DA<br><span style="font-size:0.65rem;">PRINT</span></div>
+        </div>
+        <header class="doc-header">
+          <div class="doc-meta-left">
+            <div class="doc-date">${cotizacion.fecha}${cotizacion.codigo ? ` · <strong>${cotizacion.codigo}</strong>` : ''}</div>
+            <h1 class="doc-title">COTIZACIÓN</h1>
+            <p class="doc-slogan">Tu proyecto empieza aquí. Bien pensado. Bien hecho.</p>
+            <p class="doc-client">Señores: <strong>${cotizacion.cliente}</strong></p>
+            <h2 class="doc-subtitle">Así se arma tu proyecto</h2>
+          </div>
+        </header>
+      `;
+    }
+
+    function crearHeaderContinuacion(numPag) {
+      return `
+        <div class="cont-header">
+          <span><strong>MADA PRINT</strong> · Cotización — ${cotizacion.cliente}</span>
+          <span>Página ${numPag}</span>
+        </div>
+      `;
+    }
+
+    function crearTablaBase() {
+      const table = document.createElement('table');
+      table.className = 'quote-table';
+      table.innerHTML = `
+        <thead>
+          <tr>
+            <th>Descripción</th>
+            <th>Cant.</th>
+            <th>Precio unitario</th>
+            <th>TOTAL</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      `;
+      return table;
+    }
+
+    function crearFilaItem(item) {
+      const subtotal = (item.cant || 0) * (item.precio || 0);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${item.desc.replace(/\n/g, '<br>')}</td>
+        <td>${item.cant}</td>
+        <td>${formatoMiles(item.precio)}</td>
+        <td><div class="currency-cell"><span>$</span><span>${formatoMiles(subtotal)}</span></div></td>
+      `;
+      return tr;
+    }
+
+    function crearBloqueTotal(granTotal) {
+      const div = document.createElement('div');
+      div.className = 'total-wrapper';
+      div.innerHTML = `
+        <div class="total-box">
+          <span class="total-label">total</span>
+          <span class="total-amount">${granTotal.toLocaleString('en-US')}</span>
+        </div>
+      `;
+      return div;
+    }
+
+    function crearFooterCierre() {
+      const footer = document.createElement('footer');
+      footer.className = 'doc-closing';
+      footer.innerHTML = `
+        <ul class="bullets">
+          <li>Esto no es automático: revisamos cada proyecto.</li>
+          <li>Si hay una mejor forma de hacerlo, te la proponemos.</li>
+          <li>La calidad no es un extra, es parte del proceso.</li>
+        </ul>
+        <hr class="pink-divider">
+        <p class="validity">La cotización tiene una vigencia de 15 días. Cambios o servicios adicionales se revisan y cotizan por separado.</p>
+        <div class="contact-bar">+57 320 423 6411 &bull; contacto@madaprint.com</div>
+        <div class="bottom-cta-pill">Cuando nos confirmes, lo ponemos en marcha.</div>
+      `;
+      return footer;
+    }
+
+    function renderPaginatedDoc() {
+      cotizacion.fecha = document.getElementById('inFecha').value;
+      cotizacion.cliente = document.getElementById('inCliente').value;
+
+      const container = document.getElementById('pagesContainer');
+      container.innerHTML = '';
+
+      let granTotal = 0;
+      cotizacion.items.forEach(it => granTotal += (it.cant || 0) * (it.precio || 0));
+
+      let pageNum = 1;
+      let currentSheet = document.createElement('section');
+      currentSheet.className = 'sheet';
+      const topWrapper = document.createElement('div');
+      topWrapper.innerHTML = crearHeaderPrimeraPagina();
+      let currentTable = crearTablaBase();
+      topWrapper.appendChild(currentTable);
+      currentSheet.appendChild(topWrapper);
+      container.appendChild(currentSheet);
+
+      const sheetHeight = currentSheet.clientHeight;
+      const SAFE_BOTTOM_SOLO_TABLA = sheetHeight - 55;
+
+      cotizacion.items.forEach((item) => {
+        const tbody = currentTable.querySelector('tbody');
+        const tr = crearFilaItem(item);
+        tbody.appendChild(tr);
+
+        const currentBottom = currentSheet.firstElementChild.offsetTop + currentSheet.firstElementChild.offsetHeight;
+
+        if (currentBottom > SAFE_BOTTOM_SOLO_TABLA && tbody.children.length > 1) {
+          tbody.removeChild(tr);
+
+          const contNote = document.createElement('div');
+          contNote.className = 'page-indicator';
+          contNote.textContent = `Continúa en la página ${pageNum + 1} →`;
+          currentSheet.appendChild(contNote);
+
+          pageNum++;
+          currentSheet = document.createElement('section');
+          currentSheet.className = 'sheet';
+          const newTop = document.createElement('div');
+          newTop.innerHTML = crearHeaderContinuacion(pageNum);
+          currentTable = crearTablaBase();
+          currentTable.querySelector('tbody').appendChild(tr);
+          newTop.appendChild(currentTable);
+          currentSheet.appendChild(newTop);
+          container.appendChild(currentSheet);
+        }
+      });
+
+      const totalEl = crearBloqueTotal(granTotal);
+      currentSheet.firstElementChild.appendChild(totalEl);
+
+      const usedHeightWithTotal = currentSheet.firstElementChild.offsetTop + currentSheet.firstElementChild.offsetHeight;
+      const CLOSING_FOOTER_HEIGHT = 205;
+
+      if (usedHeightWithTotal + CLOSING_FOOTER_HEIGHT > sheetHeight) {
+        currentSheet.firstElementChild.removeChild(totalEl);
+
+        const currentTbody = currentTable.querySelector('tbody');
+        let lastRowToMove = null;
+        if (currentTbody && currentTbody.children.length > 1) {
+          lastRowToMove = currentTbody.lastElementChild;
+          currentTbody.removeChild(lastRowToMove);
+        }
+
+        const contNote = document.createElement('div');
+        contNote.className = 'page-indicator';
+        contNote.textContent = `Continúa en la página ${pageNum + 1} →`;
+        currentSheet.appendChild(contNote);
+
+        pageNum++;
+        currentSheet = document.createElement('section');
+        currentSheet.className = 'sheet';
+        const newTop = document.createElement('div');
+        newTop.innerHTML = crearHeaderContinuacion(pageNum);
+
+        if (lastRowToMove) {
+          const newTable = crearTablaBase();
+          newTable.querySelector('tbody').appendChild(lastRowToMove);
+          newTop.appendChild(newTable);
+        }
+
+        newTop.appendChild(totalEl);
+        currentSheet.appendChild(newTop);
+        container.appendChild(currentSheet);
+      }
+
+      currentSheet.appendChild(crearFooterCierre());
+
+      if (document.getElementById('inMostrarHoja2').value === 'si') {
+        const renderSheet = document.createElement('section');
+        renderSheet.className = 'sheet sheet-render';
+        renderSheet.innerHTML = `
+          <div class="top-corner-line short"></div>
+          <div class="render-container">
+            ${renderSrc
+              ? `<img src="${renderSrc}" alt="Render propuesta">`
+              : `<div class="render-placeholder">Selecciona la imagen del render para previsualizarla aquí</div>`
+            }
+          </div>
+          <p class="render-disclaimer">
+            <strong>Ojo al dato:</strong> Los renders adjuntos son una guía visual. Al ser procesos físicos, los acabados y tonos tendrán variaciones respecto a la pantalla. ¡En persona quedan mucho más bacanos!
+          </p>
+        `;
+        container.appendChild(renderSheet);
+      }
+    }
+
+    function cargarImagen(event, tipo) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        if (tipo === 'render') {
+          renderSrc = e.target.result;
+        }
+        renderPaginatedDoc();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function aplicarDesdeIA() {
+      try {
+        let raw = document.getElementById('aiJsonInput').value.trim();
+        raw = raw.replace(/```json/gi, '').replace(/```/g, '').trim();
+        const data = JSON.parse(raw);
+        if (data.cliente) document.getElementById('inCliente').value = data.cliente;
+        if (data.fecha) document.getElementById('inFecha').value = data.fecha;
+        if (Array.isArray(data.items)) {
+          cotizacion.items = data.items;
+          renderEditorItems();
+        }
+        renderPaginatedDoc();
+        // Guarda automáticamente en Google Sheets al aplicar el JSON de Gemini
+        await guardarEnNube(true);
+      } catch (err) {
+        alert('Revisa que el JSON sea válido.');
+      }
+    }
+
+    function copiarPromptBase() {
+      const prompt = `Eres el asistente de cotizaciones de MADA print (estudio de diseño, modelado/impresión 3D y corte láser en Tunja).
+Cuando te dé los datos de un cliente y un pedido, redacta descripciones directas y técnicas de máximo 2 líneas por ítem (sin frases de relleno publicitario) y respóndeme ÚNICAMENTE con un bloque JSON válido con esta estructura exacta:
+{
+  "cliente": "Nombre del cliente o entidad",
+  "fecha": "${obtenerFechaHoyEs()}",
+  "items": [
+    {
+      "desc": "Descripción técnica corta de la pieza o servicio",
+      "cant": 1,
+      "precio": 50000
+    }
+  ]
+}`;
+      navigator.clipboard.writeText(prompt);
+      alert('Prompt copiado para pegar en Gemini.');
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MADA Suite — Gestión & Taller</title>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { --magenta: #FF0066; --bg: #141418; --card: #1C1C22; --border: #2E2E38; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg); color: #F4F4F6;
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 1.5rem;
+    }
+    .header { text-align: center; margin-bottom: 2rem; }
+    .header img { height: 54px; margin-bottom: 0.75rem; }
+    .header h1 { font-family: 'Archivo Black', sans-serif; color: var(--magenta); font-size: 1.5rem; letter-spacing: 0.04em; }
+    .header p { color: #9A9AA6; font-size: 0.88rem; margin-top: 0.3rem; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem; width: 100%; max-width: 760px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.3rem; text-decoration: none; color: inherit;
+      transition: 0.2s ease; display: flex; flex-direction: column; gap: 0.4rem;
+    }
+    .card:hover { border-color: var(--magenta); transform: translateY(-2px); }
+    .card.disabled { opacity: 0.45; pointer-events: none; }
+    .tag {
+      font-size: 0.68rem; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.08em; color: var(--magenta);
+    }
+    .card h2 { font-size: 1.05rem; font-weight: 700; }
+    .card p { font-size: 0.82rem; color: #A0A0AB; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <img src="assets/logo-magenta.svg" alt="MADA print">
+    <h1>MADA // SUITE</h1>
+    <p>Centro de herramientas y documentos · Tunja</p>
+  </div>
+  <div class="grid">
+    <a class="card" href="cotizador/">
+      <span class="tag">Activo</span>
+      <h2>Cotizador MADA</h2>
+      <p>Genera PDFs con referencia única, historial sincronizado en la nube y modo IA.</p>
+    </a>
+    <div class="card disabled">
+      <span class="tag">Próximamente</span>
+      <h2>Informes de Entrega</h2>
+      <p>Actas con registro fotográfico paginado y firma digital.</p>
+    </div>
+    <div class="card disabled">
+      <span class="tag">Próximamente</span>
+      <h2>Inventario & Costos</h2>
+      <p>Control de filamentos, resinas, acrílicos y calculadora de ingresos/egresos.</p>
+    </div>
+  </div>
+</body>
+</html>
